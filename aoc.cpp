@@ -270,7 +270,23 @@ TEST_CASE("BoundedGrid2D<char>")
 				CHECK(grid.cell(x, y) == ' ');
 	}
 
-	SUBCASE("setCells")
+	SUBCASE("smoke2")
+	{
+		const vector<string> lines =
+		{
+			"AAAA",
+			"BBCD",
+			"BBCC",
+			"EEEC",
+		};
+
+		aoc::BoundedGrid2D<char> grid(lines);
+
+		CHECK(grid.width() == 4);
+		CHECK(grid.height() == 4);
+	}
+
+	SUBCASE("setCells(lines)")
 	{
 		const vector<string> lines =
 		{
@@ -290,6 +306,28 @@ TEST_CASE("BoundedGrid2D<char>")
 		                              ".A..A.\n"
 		                              "XMAS.S\n"
 		                              ".X....\n";
+
+		CHECK(grid.toString() == expectedGridStr);
+	}
+
+	SUBCASE("setCells(lines, numLines)")
+	{
+		const vector<string> lines =
+		{
+			"..X...",
+			".SAMX.",
+			".A..A.",
+			"XMAS.S",
+			".X....",
+		};
+
+		aoc::BoundedGrid2D<char> grid(6, 3, ' ');
+
+		grid.setCells(lines, 3);
+
+		const char* expectedGridStr = "..X...\n"
+		                              ".SAMX.\n"
+		                              ".A..A.\n";
 
 		CHECK(grid.toString() == expectedGridStr);
 	}
@@ -1096,6 +1134,30 @@ TEST_CASE("BoundedGrid2D<char>")
 		CHECK(grid.constReverseBottomUpDiagonal(5).toString() == "f");
 		CHECK(grid.constReverseBottomUpDiagonal(6).toString() == "g");
 		CHECK(grid.constReverseBottomUpDiagonal(7).toString() == "h");
+	}
+
+	SUBCASE("neighbors")
+	{
+		const vector<string> lines1 =
+		{
+			"abcde",
+			"fghij",
+			"klmno",
+		};
+
+		aoc::BoundedGrid2D<char> grid(lines1);
+
+		CHECK(grid.neighbors(0, 0).toString() == "bfg");
+		CHECK(grid.neighbors(0, 1).toString() == "abgkl");
+		CHECK(grid.neighbors(0, 2).toString() == "fgl");
+
+		CHECK(grid.neighbors(2, 0).toString() == "bdghi");
+		CHECK(grid.neighbors(2, 1).toString() == "bcdgilmn");
+		CHECK(grid.neighbors(2, 2).toString() == "ghiln");
+
+		CHECK(grid.neighbors(4, 0).toString() == "dij");
+		CHECK(grid.neighbors(4, 1).toString() == "deino");
+		CHECK(grid.neighbors(4, 2).toString() == "ijn");
 	}
 
 	SUBCASE("adjacentNeighbors")

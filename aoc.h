@@ -7,10 +7,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <map>
 #include <regex>
 #include <set>
 #include <source_location>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -625,6 +627,119 @@ public:
 		ConstSequence sequence_;
 	};
 
+	class Neighbors
+	{
+		friend class BoundedGrid2D;
+
+	public:
+		static constexpr size_t maxCount = 8;
+
+	public:
+		T& operator[](size_t index)
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return grid_.cell(positions_[index]);
+		}
+
+		const T& operator[](size_t index) const
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return grid_.cell(positions_[index]);
+		}
+
+		const Point2uz& position(size_t index) const
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return positions_[index];
+		}
+
+		size_t count() const { return count_; }
+		size_t length() const { return count_; }
+
+		DEFINE_BOUNDED_GRID2D_SEQUENCE_TO_STRING_METHOD();
+
+	private:
+		Neighbors(BoundedGrid2D& grid, size_t x, size_t y)
+			: grid_(grid)
+			, count_(0)
+		{
+			// top row
+			if(y > 0 && x > 0                           ) positions_[count_++] = Point2uz(x-1, y-1);
+			if(y > 0                                    ) positions_[count_++] = Point2uz(x  , y-1);
+			if(y > 0 && x < grid.width()-1              ) positions_[count_++] = Point2uz(x+1, y-1);
+
+			// mid row
+			if(x > 0                                    ) positions_[count_++] = Point2uz(x-1, y  );
+			if(x < grid.width()-1                       ) positions_[count_++] = Point2uz(x+1, y  );
+
+			// bottom row
+			if(y < grid.height()-1 && x > 0             ) positions_[count_++] = Point2uz(x-1, y+1);
+			if(y < grid.height()-1                      ) positions_[count_++] = Point2uz(x  , y+1);
+			if(y < grid.height()-1 && x < grid.width()-1) positions_[count_++] = Point2uz(x+1, y+1);
+		}
+
+	private:
+		BoundedGrid2D& grid_;
+		Point2uz positions_[maxCount];
+		size_t count_;
+	};
+
+	class ConstNeighbors
+	{
+		friend class BoundedGrid2D;
+
+	public:
+		static constexpr size_t maxCount = 8;
+
+	public:
+		const T& operator[](size_t index) const
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return grid_.cell(positions_[index]);
+		}
+
+		const Point2uz& position(size_t index) const
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return positions_[index];
+		}
+
+		size_t count() const { return count_; }
+		size_t length() const { return count_; }
+
+		DEFINE_BOUNDED_GRID2D_SEQUENCE_TO_STRING_METHOD();
+
+	private:
+		ConstNeighbors(const BoundedGrid2D& grid, size_t x, size_t y)
+			: grid_(grid)
+			, count_(0)
+		{
+			// top row
+			if(y > 0 && x > 0                           ) positions_[count_++] = Point2uz(x-1, y-1);
+			if(y > 0                                    ) positions_[count_++] = Point2uz(x  , y-1);
+			if(y > 0 && x < grid.width()-1              ) positions_[count_++] = Point2uz(x+1, y-1);
+
+			// mid row
+			if(x > 0                                    ) positions_[count_++] = Point2uz(x-1, y  );
+			if(x < grid.width()-1                       ) positions_[count_++] = Point2uz(x+1, y  );
+
+			// bottom row
+			if(y < grid.height()-1 && x > 0             ) positions_[count_++] = Point2uz(x-1, y+1);
+			if(y < grid.height()-1                      ) positions_[count_++] = Point2uz(x  , y+1);
+			if(y < grid.height()-1 && x < grid.width()-1) positions_[count_++] = Point2uz(x+1, y+1);
+		}
+
+	private:
+		const BoundedGrid2D& grid_;
+		Point2uz positions_[maxCount];
+		size_t count_;
+	};
+
 	class AdjacentNeighbors
 	{
 		friend class BoundedGrid2D;
@@ -645,6 +760,13 @@ public:
 			AOC_ASSERT(count_ <= maxCount && index < count_);
 
 			return grid_.cell(positions_[index]);
+		}
+
+		const Point2uz& position(size_t index) const
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return positions_[index];
 		}
 
 		size_t count() const { return count_; }
@@ -682,6 +804,13 @@ public:
 			AOC_ASSERT(count_ <= maxCount && index < count_);
 
 			return grid_.cell(positions_[index]);
+		}
+
+		const Point2uz& position(size_t index) const
+		{
+			AOC_ASSERT(count_ <= maxCount && index < count_);
+
+			return positions_[index];
 		}
 
 		size_t count() const { return count_; }
@@ -745,6 +874,17 @@ public:
 		reset(lines[0].size(), lines.size());
 
 		setCells(lines);
+	}
+
+	void reset(const std::vector<std::string>& lines, size_t numLines)
+	{
+		AOC_ASSERT(numLines > 0);
+		AOC_ASSERT(lines.size() >= numLines);
+		AOC_ASSERT(!(lines[0].empty()));
+
+		reset(lines[0].size(), numLines);
+
+		setCells(lines, numLines);
 	}
 
 public:
@@ -834,6 +974,27 @@ public:
 			}
 
 			++y;
+		}
+	}
+
+	void setCells(const std::vector<std::string>& lines,
+	              size_t numLines)
+	{
+		AOC_ASSERT(numLines == height());
+		AOC_ASSERT(lines.size() >= numLines);
+
+		for(size_t y=0; y<numLines; ++y)
+		{
+			AOC_ASSERT(lines[y].length() == width());
+
+			size_t x = 0;
+
+			for(char ch : lines[y])
+			{
+				cells_[y][x] = fromChar<T>(ch);
+
+				++x;
+			}
 		}
 	}
 
@@ -948,6 +1109,9 @@ public:
 
 	     ReverseBottomUpDiagonal      reverseBottomUpDiagonal(size_t i)       { return      ReverseBottomUpDiagonal(     BottomUpDiagonal(*this, i)); }
 	ConstReverseBottomUpDiagonal constReverseBottomUpDiagonal(size_t i) const { return ConstReverseBottomUpDiagonal(ConstBottomUpDiagonal(*this, i)); }
+
+	     Neighbors      neighbors(size_t x, size_t y)       { return      Neighbors(*this, x, y); }
+	ConstNeighbors constNeighbors(size_t x, size_t y) const { return ConstNeighbors(*this, x, y); }
 
 	     AdjacentNeighbors      adjacentNeighbors(size_t x, size_t y)       { return      AdjacentNeighbors(*this, x, y); }
 	ConstAdjacentNeighbors constAdjacentNeighbors(size_t x, size_t y) const { return ConstAdjacentNeighbors(*this, x, y); }

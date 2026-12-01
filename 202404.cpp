@@ -48,7 +48,7 @@ size_t countXMasPattern(const BoundedGrid2D<char>& wordSearch)
 	BoundedGrid2D<char> subGrid(3, 3);
 
 	size_t xMasPatternCounter = 0;
-	
+
 	for(size_t x=0; x<wordSearch.width()-2; ++x)
 	{
 		for(size_t y=0; y<wordSearch.height()-2; ++y)
