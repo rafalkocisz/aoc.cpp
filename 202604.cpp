@@ -336,9 +336,6 @@ class PerilousPier : public PuzzleSolution<size_t>
 private:
 	size_t answer1() override;
 	size_t answer2() override;
-
-private:
-	BoundedGrid2D<char> map_;
 };
 
 size_t PerilousPier::answer1()
